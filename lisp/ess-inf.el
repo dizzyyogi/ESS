@@ -3086,7 +3086,15 @@ To be used in `ess-idle-timer-functions'."
              (inferior-ess-available-p))
     (ess-when-new-input last-sync-dirs
       (ess-if-verbose-write "\n(ess-synchronize-dirs)\n")
-      (let ((lpath (car (ess-get-words-from-vector ess-getwd-command))))
+      (let ((lpath (or (car (ess-get-words-from-vector ess-getwd-command))
+                       (let* ((tbuffer (get-buffer-create
+                                        " *ess-get-words*")); initial space: disable-undo
+                              (lpath (progn (ess-command ess-getwd-command tbuffer 'sleep)
+                                            (with-current-buffer tbuffer
+                                              (goto-char (point-min))
+                                              (re-search-forward "^.*?\"\\(.*?\\)\".*$")
+                                              (match-string 1)))))
+                              lpath))))
         (setq default-directory
               (file-name-as-directory
                (ess--derive-connection-path default-directory lpath))))
